@@ -30,6 +30,8 @@ REQUIRED_ERRORS = {
     "EmptyBatch",
 }
 
+REQUIRED_EVENTS = {"CounterSet", "WriterChanged", "AdminChanged"}
+
 
 def load(path: Path) -> list[dict]:
     with path.open(encoding="utf-8") as handle:
@@ -47,6 +49,7 @@ def main(argv: list[str]) -> int:
     entries = load(Path(argv[1]))
     functions = {e["name"]: e for e in entries if e.get("type") == "function"}
     errors = {e["name"] for e in entries if e.get("type") == "error"}
+    events = {e["name"] for e in entries if e.get("type") == "event"}
 
     problems: list[str] = []
     for name, expected in REQUIRED_FUNCTIONS.items():
@@ -60,13 +63,15 @@ def main(argv: list[str]) -> int:
 
     for name in sorted(REQUIRED_ERRORS - errors):
         problems.append(f"missing error {name}")
+    for name in sorted(REQUIRED_EVENTS - events):
+        problems.append(f"missing event {name}")
 
     if problems:
         for problem in problems:
             print(problem, file=sys.stderr)
         return 1
 
-    print(f"abi ok: {len(functions)} functions, {len(errors)} errors")
+    print(f"abi ok: {len(functions)} functions, {len(errors)} errors, {len(events)} events")
     return 0
 
 
